@@ -146,6 +146,31 @@ machine (x86-64 Linux), Arcturus takes about 12 ms for a 16x16 tour. The
 compiled C does the whole run, including starting the process, in about
 1.3 ms.
 
+## In a browser
+
+[web/index.html](web/index.html) is one standalone page that runs both
+algorithms side by side, one step at a time or flat out. On the left is
+the brute-force search from `orig_knights`, Stephen Willson's Ada
+translation of the Basic program. On the right is Warnsdorff's rule from
+`knights`, Frank Tadman's version. The brute force can run as written in
+1981, or with its two bugs fixed. The Warnsdorff board shows each square
+the knight could jump to next, and how many ways out each one has.
+
+`web/knights.js` holds both algorithms, ported step for step from the
+Ada. `node web/test.js gnat/knights` checks it against the originals:
+- The 1981 search makes 47,448 steps on 4x4 and 32,049,396 on 5x5, then
+  fails. That is the same count of "Working on number" updates as the
+  original (`hknights`) printed under the Arcturus 1.6-A port.
+- The Warnsdorff tours match the GNAT build on all 190 start squares from
+  4x4 to 8x8.
+
+The 1981 search can't succeed below 8x8. It starts on row 2, column 1
+without marking that square, and it stops only at move 64. On 5x5 it
+tried every path, which took Arcturus six minutes.
+
+`python3 web/make_page.py` rebuilds `index.html` from `page.html` and
+`knights.js`.
+
 ## Running it
 
 You need GNAT, GCC and Free Pascal. On Debian or Ubuntu, install them with
