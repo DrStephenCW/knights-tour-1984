@@ -1,0 +1,10 @@
+*.o
+*.ali
+gnat/knights
+c/knights
+c/knights_any
+c/k_any.c
+c/thesis_knights
+pascal/knights
+pascal/*.res
+pascal/ppas.sh

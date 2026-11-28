@@ -1,0 +1,83 @@
+#define integer int
+#define character char
+#define false 0
+#define true 1
+#define null 0
+#define or |
+#define and &
+#define mod %
+#define not(expr) (!(expr))
+
+#include "arr.h"
+
+#define string arrayp
+
+static IN(expr, lowerbound, upperbound)
+int expr, lowerbound, upperbound;
+{
+        if (((expr) >= lowerbound) && ((expr) <= upperbound)) return true;
+        else return false;
+}
+
+integer StrLen(s) char *s;
+{	register int i = 0;
+	while (*s++) i++;
+	return i;
+}
+
+string STRCONST(cstr)		/* return the cstr constant as a suitably
+				   constrained ada string array */
+char *cstr;
+{
+	arrayp	astr;		/* pointer we'll return */
+
+        register int i;
+        register int len = StrLen(cstr);        /* length of C string */
+
+	astr = (arrayp)malloc(sizeof(* astr));
+	astr -> arr_base = (int *)malloc(len * sizeof(int));
+	astr -> arr_first = 1;
+	astr -> arr_last = len;
+	
+        for (i = 0 ; i < len; i++)              /* copy non-blank part */
+                astr->arr_base[i] = cstr[i];
+
+	return astr;
+}
+
+
+#ifdef EXTERNAL
+
+/*   EXTERNAL adamacs: */
+
+#define getint(n) GETINT(&n)
+
+static GETINT(n)
+int *n;
+{       scanf("%d", n);
+}
+
+#define getchr(c) GETCHR(&c)
+
+static GETCHR(c) 
+char *c; 
+{       scanf("%c", c);
+}
+
+static putint(n)
+{       printf("%d",n);
+}
+
+static putstr(n)
+{       printf("%s",n);
+}
+
+static putchr(n)
+{       printf("%c",n);
+}
+
+static new_line() {
+        printf("\n");
+}
+
+#endif
