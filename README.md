@@ -218,12 +218,11 @@ from the Arcturus port.
 `fpc -Miso`, because Free Pascal's default mode has 16-bit integers and the
 program needs 32 (`minexits := 999999`).
 
-**Arcturus port.** The 1984 Ada needs no changes. One thing to know: the
-port stops with a segmentation fault if it reads two blank lines in a row,
-and the Knight's Tour leaves blank input behind it. So end the input after
-the tour, or don't feed it blank lines. The fault is in `enter_list`, which
-the port rebuilt from the 1984 binary. It saves each command, and a blank
-line gives it a null one.
+**Arcturus port.** The 1984 Ada needs no changes. Older builds of the port
+crashed when they read two blank lines in a row, and the Knight's Tour
+leaves blank input behind it. The cause was `enter_list`, which saves each
+command and was handed a null one for a blank line. This is fixed in
+[ada-interpreter-1984 PR 4](https://github.com/DrStephenCW/ada-interpreter-1984/pull/4).
 
 ## Related
 
