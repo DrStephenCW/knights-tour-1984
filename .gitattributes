@@ -1,0 +1,2 @@
+# original/ holds the 1984 files byte for byte; never touch line endings.
+original/** -text

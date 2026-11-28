@@ -1,0 +1,14 @@
+.TS
+box;
+c
+l r.
+Knights Tour Program Memory Requirements (bytes)
+_
+Ada Source	6656
+Internal Form	25,100
+Runtime Structures	32,204
+Arcturus Base System	238,732
+Initialized Arcturus	310,749
+_
+Total for Knights Tour Execution	368,200
+.TE

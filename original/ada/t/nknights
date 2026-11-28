@@ -1,0 +1,153 @@
+procedure knights is
+   type board is array (0..16, 0..16) of integer;
+   type moves is 
+       array (0..8, 1..2) of integer; -- range - 2..2;
+   type terminals is (zenith, televideo950, datamedia);
+   c: board;
+   b: moves;
+   p: integer := 1;
+   size: integer := 0;
+   x, y, i, j, m, npos, newi, newj, min, minexits, exits:
+   integer;
+   nexti, nextj: array (1..8) of integer;
+   terminal: terminals := zenith;
+   function chr(chval : integer) return character is
+   begin
+      return character'val(chval);
+   end;
+   procedure clearscreen is
+   begin
+       if terminal = datamedia then     -- should be a case statement
+           put(chr(12));
+       elsif
+       terminal = zenith
+       then
+           put(chr(27));  put('E');
+       elsif
+       terminal = televideo950
+       then
+           put(26);
+       else
+           put("Bad case statement.");
+       end if;
+       new_line;
+   end clearscreen;
+   procedure gotorc(r, c:in integer) is
+   begin
+       if terminal = zenith then        -- should be a case statement
+           put(chr(27));
+           put('Y');
+           put(chr(32 + r));
+           put(chr(32 + c));
+       elsif
+       terminal = televideo950
+       then
+           put(chr(27));
+           put('=');
+           put(chr(32 + r));
+           put(chr(32 + c));
+       elsif
+       terminal = datamedia
+       then
+           put(chr(30));
+           put(chr (32 + c));
+           put(chr (32 + r));
+       end if;
+   end gotorc;
+   procedure movetosquare(r, c:in integer) is
+   begin
+       if size < 10 then
+           gotorc(r * 2, c * 3);
+       else
+           gotorc(r, c * 4);
+       end if;
+   end movetosquare;
+begin
+   terminal := datamedia;
+   while size = 0 loop
+       put("Size of board [4..16] : ");
+       get(size);
+       if size not in 4..16 then  size := 0;  end if;
+   end loop;
+   b(1, 1) := 1;
+   b(1, 2) := - 2;
+   b(2, 1) := 2;
+   b(2, 2) := - 1;
+   b(3, 1) := 2;
+   b(3, 2) := 1;
+   b(4, 1) := 1;
+   b(4, 2) := 2;
+   b(5, 1) := - 1;
+   b(5, 2) := 2;
+   b(6, 1) := - 2;
+   b(6, 2) := 1;
+   b(7, 1) := - 2;
+   b(7, 2) := - 1;
+   b(8, 1) := - 1;
+   b(8, 2) := - 2;
+   clearscreen;
+   gotorc(20, 40);
+   put("Knights tour");
+   new_line;
+   for x in 1..size loop
+       for y in 1..size loop
+           movetosquare(x, y);  put(".");
+       end loop;
+   end loop;
+   i := 1;
+   j := 1;
+   c(i, j) := 1;
+   movetosquare(i, j);
+   put(1);
+   new_line;
+   for m in 2..size * size loop
+       npos := 0;
+       for p in 1..8 loop
+           newi := i + b(p, 1);
+           newj := j + b(p, 2);
+           if newi > size or else newi < 1 or else 
+              newj > size or else newj < 1 or else 
+              c(newi, newj) /= 0 then
+               null;
+           else
+               npos := npos + 1;
+               nexti(npos) := newi;
+               nextj(npos) := newj;
+           end if;
+       end loop;
+       min := 1;
+       minexits := 999999;
+       if npos = 0 then
+           gotorc(20, 1);
+           put("No path found");
+           new_line;
+           return;
+       end if;
+       for p in 1..npos loop
+           exits := 0;
+           for k in 1..8 loop
+               newi := nexti(p) + b(k, 1);
+               newj := nextj(p) + b(k, 2);
+               if newi > size or else newi < 1 or else 
+                  newj > size or else newj < 1 or else 
+                  c(newi, newj) /= 0 then
+                   null;
+               else
+                   exits := exits + 1;
+               end if;
+           end loop;
+           if minexits > exits then
+               minexits := exits;  min := p;
+           end if;
+       end loop;
+       i := nexti(min);
+       j := nextj(min);
+       c(i, j) := m;
+       movetosquare(i, j);
+       put(m);
+       new_line;
+   end loop;
+   gotorc(20, 1);
+   put("Path found");
+   new_line;
+end knights;

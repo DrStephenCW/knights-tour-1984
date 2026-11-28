@@ -1,0 +1,7 @@
+#
+set echo
+cd lib
+cc -c $1.c
+if ($status != 0) exit(1)
+#ld -N -r $1.o -o $1.O -lc
+ld -N -r $1.o -o $1.O

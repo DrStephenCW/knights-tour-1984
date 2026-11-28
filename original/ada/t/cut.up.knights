@@ -1,0 +1,300 @@
+
+    procedure clearscreen is
+    begin
+        case terminal is
+        when datamedia1520 =>  null;
+        when zenith =>  putchr(esc);  putchr('E');
+        when televideo950 =>  putchr(character'val(26));
+        when vt100 | colorscan10 =>
+            putchr(esc);
+            putstr("[2J");
+        end case;
+        new_line;
+    end clearscreen;
+
+    procedure gotorc(r, c: in integer) is
+    begin
+        case terminal is
+        when zenith =>
+            putchr(esc);
+            putchr('Y');
+            putchr(character'val(32 + r));
+            putchr(character'val(32 + c));
+        when televideo950 =>
+            putchr(esc);
+            putchr('=');
+            putchr(character'val(32 + r));
+            putchr(character'val(32 + c));
+        when datamedia1520 =>  null;
+        when vt100 | colorscan10 =>
+            putchr(esc);
+            putchr('[');
+            putint(r);
+            putchr(';');
+            putint(c);
+            putchr('H');
+        end case;
+    end gotorc;
+
+    procedure setcolor(
+            foreground, background: in colors) is
+
+        function colornumber(color: in colors) 
+            return character is
+        begin
+            case color is
+            when black =>  return '0';
+            when blue =>  return '1';
+            when red =>  return '2';
+            when green =>  return '3';
+            when yellow =>  return '4';
+            when magenta =>  return '5';
+            when cyan =>  return '6';
+            when white =>  return '7';
+            end case;
+        end colornumber;
+
+    begin
+	if terminal = colorscan10 then
+        putchr(esc);
+        putchr('[');
+        putchr('1');
+        putchr(colornumber(foreground));
+        putchr(';');
+        putchr('2');
+        putchr(colornumber(background));
+        putchr('m');
+	end if;
+    end setcolor;
+
+    procedure movetosquare(r, c: in integer) is
+    begin
+        if size < 10 then
+            gotorc(r * 2, c * 3);
+        else
+            gotorc(r, c * 4);
+        end if;
+    end movetosquare;
+
+    function askterminal 
+        return terminal is
+        code, dummy: character;
+    begin
+        while true loop
+            putstr("Terminal:");
+            new_line;
+            putstr("    a) Televideo 950");
+            new_line;
+            putstr("    b) Zenith");
+            new_line;
+            putstr("    c) Datamedia 1520");
+            new_line;
+            putstr("    d) VT100");
+            new_line;
+            putstr("    e) ColorScan 10");
+            new_line;
+            putstr("=> ");
+            getchr(code);
+            code := character'val(character'pos(code) 
+			mod 128);  -- temporary kludge to
+                                             --- get around
+                                       -- bug in getchr
+            getchr(dummy);
+            case code is
+            when 'A' | 'a' =>
+                return televideo950;
+            when 'B' | 'b' =>  return zenith;
+            when 'C' | 'c' =>
+                return datamedia1520;
+            when 'D' | 'd' =>  return vt100;
+            when 'E' | 'e' =>  return colorscan10;
+            when others =>
+                putstr("Invalid selection: ");
+                putchr(code);
+                new_line;
+            end case;
+        end loop;
+    end askterminal;
+
+    function squarecolor(r, c: in integer) 
+        return colors is
+    begin
+        if (r + c) mod 2 = 0 then
+            return white;
+        else
+            return red;
+        end if;
+    end squarecolor;
+function numcolor(r, c: in integer) return colors is
+begin if (r+c) mod 2 = 0 then return black; else return yellow; end if; end;
+
+    function pick_move return integer is
+     -- min : integer;
+        minexits: integer;
+    begin
+        min := 1;
+        minexits := 999999;     -- initializers don't often work
+        for p in 1..npos loop
+            exits := 0;
+            for k in 1..8 loop
+                newi := nexti(p) + b(k, 1);
+                newj := nextj(p) + b(k, 2);
+                if newi > size or else 
+                   newi < 1 or else 
+                   newj > size or else 
+                   newj < 1 or else 
+                   c(newi, newj) /= 0 then
+                    null;
+                else
+                    exits := exits + 1;
+                end if;
+            end loop;
+            if minexits > exits then
+                minexits := exits;  min := p;
+            end if;
+        end loop;
+        return min;             -- no out parameters yet
+    end pick_move;
+
+procedure knights is
+begin
+    terminal := askterminal();
+    while size = 0 loop
+        putstr("Size of board [4..16] : ");
+        getint(size);
+        if size not in 4..16 then
+            size := 0;
+        end if;
+    end loop;
+    b(1, 1) := 1;
+    b(1, 2) := - 2;
+    b(2, 1) := 2;
+    b(2, 2) := - 1;
+    b(3, 1) := 2;
+    b(3, 2) := 1;
+    b(4, 1) := 1;
+    b(4, 2) := 2;
+    b(5, 1) := - 1;
+    b(5, 2) := 2;
+    b(6, 1) := - 2;
+    b(6, 2) := 1;
+    b(7, 1) := - 2;
+    b(7, 2) := - 1;
+    b(8, 1) := - 1;
+    b(8, 2) := - 2;
+    i := 0;
+    while i = 0 loop
+        putstr(
+            "Starting position (row column): ");
+        getint(i);
+        getint(j);
+        if i not in 1..size or else 
+           j not in 1..size then
+            i := 0;
+        end if;
+    end loop;
+    clearscreen;
+    if terminal = colorscan10 or else 
+       terminal = vt100 then
+        setcolor(foreground => blue, 
+                 background => black);
+        gotorc(20, 20);
+        putchr(esc);
+        putstr("#3");
+        putstr("Knights tour");
+        gotorc(21, 20);
+        putchr(esc);
+        putstr("#4");
+        putstr("Knights tour");
+    else
+        gotorc(20, 40);  putstr("Knights tour");
+    end if;
+    new_line;
+    for x in 1..size loop
+        for y in 1..size loop
+            movetosquare(x, y);
+            if terminal = colorscan10 then
+                setcolor(foreground => black, 
+                         background => 
+                      squarecolor(x, y));
+                putstr("  ");
+                if size > 9 then
+                    putchr(' ');
+                end if;
+            else
+                putchr('.');
+            end if;
+        end loop;
+    end loop;
+    c(i, j) := 1;
+    movetosquare(i, j);
+    if terminal = colorscan10 then
+        setcolor(foreground => numcolor(i,j), 
+                 background => squarecolor(i, j));
+    end if;
+    putint(1);
+    new_line;
+    for m in 2..size * size loop
+        npos := 0;
+        for p in 1..8 loop
+            newi := i + b(p, 1);
+            newj := j + b(p, 2);
+            if newi > size or else 
+               newi < 1 or else 
+               newj > size or else 
+               newj < 1 or else 
+               c(newi, newj) /= 0 then
+                null;
+            else
+                npos := npos + 1;
+                nexti(npos) := newi;
+                nextj(npos) := newj;
+            end if;
+        end loop;
+        if npos = 0 then
+            if terminal = colorscan10 
+	       or else terminal = vt100 then
+                setcolor(foreground => yellow, 
+                         background => black);
+                gotorc(20, 1);
+                putstr("No path found");
+                gotorc(21, 1);
+                putstr("No path found");
+            else
+                gotorc(20, 1);
+                putstr("No path found");
+            end if;
+            new_line;
+            return;
+        end if;
+        min := pick_move();
+        gotorc(22,10);
+        i := nexti(min);
+        j := nextj(min);
+        c(i, j) := m;
+        movetosquare(i, j);
+        if terminal = colorscan10 then
+            setcolor(foreground => numcolor(i,j), 
+                     background => 
+                  squarecolor(i, j));
+        end if;
+        putint(m);
+        new_line;
+    end loop;
+    if terminal = colorscan10 
+       or else terminal = vt100 then
+        setcolor(foreground => yellow, 
+                 background => black);
+        gotorc(20, 1);
+        putstr("Path found");
+        gotorc(21, 1);
+        putstr("Path found");
+    else
+        gotorc(20, 1);  putstr("Path found");
+    end if;
+    new_line;
+    if terminal = colorscan10 then
+        setcolor(foreground => green, 
+                 background => black);
+    end if;
+end knights;
