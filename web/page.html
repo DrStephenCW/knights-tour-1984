@@ -1,0 +1,411 @@
+<title>Knight's Tour, Two Ways</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one dark terminal room, two boards side by side (stacked on a phone).
+   Left board is a 1981 green-phosphor screen; right is the ColorScan 10
+   colours the 1984 program used (white and red squares, black and yellow numbers). */
+:root {
+  color-scheme: dark;
+  --bg: #0d1110;
+  --panel: #141a18;
+  --line: #26312d;
+  --fg: #d9e2de;
+  --muted: #8b9a94;
+  --phosphor: #5cf08a;
+  --phosphor-dim: #1f5a33;
+  --scan-white: #f1efe6;
+  --scan-red: #c8343a;
+  --scan-yellow: #f4d23c;
+  --scan-black: #121212;
+  --accent: #f4d23c;
+  --found: #5cf08a;
+  --failed: #ff7a6b;
+  --display: "VT323", "IBM Plex Mono", ui-monospace, monospace;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+html, body { background: var(--bg); color: var(--fg); }
+body {
+  font-family: var(--body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 20px; }
+header h1 {
+  font-family: var(--display); font-weight: 400; font-size: clamp(38px, 6vw, 56px);
+  line-height: 1; margin: 0; color: var(--phosphor); letter-spacing: 0.02em; text-wrap: balance;
+}
+header p { margin: 8px 0 0; color: var(--muted); max-width: 68ch; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.controls {
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+}
+.controls label { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+.controls select, .controls input[type=range] { accent-color: var(--accent); }
+.controls select {
+  background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px;
+  font: inherit; font-size: 14px; padding: 4px 6px;
+}
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+button {
+  font: 500 14px var(--body); color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 4px; padding: 6px 14px; cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); color: var(--scan-black); border-color: var(--accent); }
+.speedval { font-family: var(--mono); font-size: 12px; color: var(--fg); min-width: 6ch; }
+.hint { color: var(--muted); font-size: 13px; flex-basis: 100%; margin: 0; }
+
+.boards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 760px) { .boards { grid-template-columns: 1fr; } }
+.side {
+  min-width: 0; display: grid; gap: 12px; align-content: start;
+  padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+}
+.side h2 { margin: 0; font: 600 17px var(--body); }
+.side .who { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.side .src { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+.board {
+  display: grid; width: 100%; max-width: 100%; aspect-ratio: 1 / 1;
+  font-family: var(--display); user-select: none;
+}
+.cell {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  font-size: var(--cellfont, 26px); line-height: 1; cursor: pointer;
+}
+/* green phosphor screen */
+.bf { background: #050806; border: 1px solid var(--phosphor-dim); padding: 4px; gap: 2px; }
+.bf .cell { color: var(--phosphor); text-shadow: 0 0 6px rgba(92, 240, 138, 0.55); border: 1px dotted rgba(92, 240, 138, 0.13); }
+.bf .cell.aged { color: #f4f7f2; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); border-color: transparent; }
+.bf .pie {
+  position: absolute; top: 5%; left: 5%; width: 22%; max-width: 16px; aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid rgba(244, 247, 242, 0.75); background: conic-gradient(rgba(244, 247, 242, 0.9) 0 var(--done, 0%), transparent var(--done, 0%) 100%);
+}
+.bf .pie[hidden] { display: none; }
+.bf .blip {
+  position: absolute; right: 9%; bottom: 9%; width: 8px; height: 8px; border-radius: 50%;
+  background: #ffffff; box-shadow: 0 0 6px 2px rgba(255, 255, 255, 0.8); pointer-events: none;
+  animation: blip 320ms ease-out forwards;
+}
+.bf .blip.hit { background: var(--failed); box-shadow: 0 0 6px 2px rgba(255, 122, 107, 0.8); }
+@keyframes blip { from { transform: scale(1.4); opacity: 1; } to { transform: scale(0.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bf .blip { animation-duration: 120ms; } }
+.legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.legend .ramp { flex: 0 1 160px; height: 10px; border-radius: 2px; background: linear-gradient(90deg, hsl(0 72% 42%), hsl(60 72% 38%), hsl(120 60% 32%)); }
+.bf .cell.dot::after { content: "."; opacity: 0.6; }
+.bf .cell.head { box-shadow: inset 0 0 0 3px var(--fg); }
+.bf .cell.start0 { box-shadow: inset 0 0 0 2px rgba(92, 240, 138, 0.45); }
+.bf .cell.back { box-shadow: inset 0 0 0 3px var(--failed); }
+/* ColorScan 10 */
+.ws { border: 4px solid #2b2b2b; }
+.ws .cell.light { background: var(--scan-white); color: var(--scan-black); }
+.ws .cell.dark { background: var(--scan-red); color: var(--scan-yellow); }
+.ws .cell.head { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 5px var(--scan-black); }
+.ws .cell .exits {
+  position: absolute; inset: auto 6% 6% auto; font: 600 12px/1 var(--mono);
+  padding: 2px 5px; border-radius: 3px; background: var(--scan-black); color: var(--fg);
+}
+.ws .cell .exits.chosen { background: var(--accent); color: var(--scan-black); }
+
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { display: grid; gap: 2px; }
+.stat b { font: 400 26px/1 var(--display); color: var(--fg); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.status { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; min-height: 28px; }
+.pill {
+  font: 500 12px var(--mono); padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted);
+}
+.pill.found { color: var(--found); border-color: var(--found); }
+.pill.failed { color: var(--failed); border-color: var(--failed); }
+.pill.running { color: var(--accent); border-color: var(--accent); }
+.note { margin: 0; font-size: 13px; color: var(--muted); }
+.quirk { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--fg); }
+.quirk input { margin-top: 3px; accent-color: var(--phosphor); }
+
+.about { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 760px) { .about { grid-template-columns: 1fr; } }
+.about section { min-width: 0; }
+.about h3 { margin: 0 0 6px; font: 600 15px var(--body); }
+.about p { margin: 0 0 10px; color: var(--fg); max-width: 65ch; }
+.about p.muted, footer { color: var(--muted); font-size: 13px; }
+footer { border-top: 1px solid var(--line); padding-top: 14px; }
+footer p { margin: 0 0 6px; }
+@media (prefers-reduced-motion: reduce) { .bf .cell { text-shadow: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Knight's Tour, Two Ways</h1>
+    <p>Two programs from the UC Irvine Arcturus project try to move a knight to every square of the board exactly once. The left one searches by brute force and backs up when it gets stuck. The right one uses Warnsdorff's rule: always jump to the square with the fewest ways out. Both are line-for-line ports of the original Ada.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Controls">
+    <label for="size">Board
+      <select id="size">
+        <option value="4">4 × 4</option>
+        <option value="5" selected>5 × 5</option>
+        <option value="6">6 × 6</option>
+        <option value="7">7 × 7</option>
+        <option value="8">8 × 8</option>
+      </select>
+    </label>
+    <label for="speed">Speed
+      <input id="speed" type="range" min="0" max="6" step="1" value="5">
+      <span class="speedval" id="speedval">120/s</span>
+    </label>
+    <div class="buttons">
+      <button class="primary" id="run">Run</button>
+      <button id="step">Step</button>
+      <button id="reset">Reset</button>
+    </div>
+    <p class="hint">Click any square to start there. You'll get very different runs depending on the square you choose: on 8 × 8 the brute force finishes from the corner in about 29 million steps (almost 3 days at 120 steps a second), but from the square just below the corner it still hadn't finished after 300 million (about 29 days at 120 a second). At full speed the brute force does as many steps as it can, while Warnsdorff simply finishes.</p>
+  </div>
+
+  <div class="boards">
+    <div class="side" aria-labelledby="bf-title">
+      <div>
+        <h2 id="bf-title">Brute-force (recursive) search</h2>
+        <p class="who">Stephen Willson's Ada translation of an Applesoft Basic program, 1981–82</p>
+        <span class="src">original/ada/t/orig_knights</span>
+      </div>
+      <div class="board bf" id="bf-board" aria-label="Brute-force board"></div>
+      <div class="legend"><span>newest</span><span class="ramp" aria-hidden="true"></span><span>oldest move, in search steps</span></div>
+      <div class="status"><span class="pill" id="bf-pill">ready</span><span class="note" id="bf-msg"></span></div>
+      <div class="stats">
+        <div class="stat"><b id="bf-tries">0</b><span>steps</span></div>
+        <div class="stat"><b id="bf-back">0</b><span>taken back</span></div>
+        <div class="stat"><b id="bf-deep">0</b><span>deepest</span></div>
+      </div>
+      <label class="quirk" for="quirks"><input type="checkbox" id="quirks">
+        <span>Run it as written in 1981: the start square is never marked, and it stops only at move 64, so on boards smaller than 8 × 8 it can never succeed. (The 1981 program always started on row 2, column 1.)</span></label>
+    </div>
+
+    <div class="side" aria-labelledby="ws-title">
+      <div>
+        <h2 id="ws-title">Warnsdorff's rule</h2>
+        <p class="who">Frank Tadman's rewrite of the search. The thesis benchmark.</p>
+        <span class="src">original/ada/t/knights</span>
+      </div>
+      <div class="board ws" id="ws-board" aria-label="Warnsdorff board"></div>
+      <div class="status"><span class="pill" id="ws-pill">ready</span><span class="note" id="ws-msg"></span></div>
+      <div class="stats">
+        <div class="stat"><b id="ws-moves">1</b><span>moves</span></div>
+        <div class="stat"><b id="ws-left">0</b><span>squares left</span></div>
+        <div class="stat"><b id="ws-cands">0</b><span>choices now</span></div>
+      </div>
+      <p class="note">The small tags show each square the knight could jump to next, and how many ways out it would have from there. The yellow tag is the one it picks: the fewest, and the first in move order on a tie.</p>
+    </div>
+  </div>
+
+  <div class="about">
+    <section>
+      <h3>Where these came from</h3>
+      <p>The program began as Applesoft Basic in a trade journal. Stephen Willson translated it to Ada (the left board). Frank Tadman changed it to use Warnsdorff's rule (the right board). That version became the benchmark in Stephen's 1983–84 thesis draft on the Arcturus interactive Ada environment. It was also translated to C and Pascal, and all four versions agree tour for tour.</p>
+      <p class="muted">These are JavaScript ports, step for step. They were checked against the originals: from row 2, column 1 the 1981 search makes exactly 47,448 steps on 4 × 4 and 32,049,396 on 5 × 5, as the original did under Arcturus 1.6-A. The Warnsdorff tours match the 1984 program on every start square from 4 × 4 to 8 × 8.</p>
+    </section>
+    <section>
+      <h3>Why the strange rule wins</h3>
+      <p>Going to the most cramped square first sounds backwards. But a square with one way out is a dead end waiting to happen. Visit it now, while you still can, and leave the open squares for later. The search never has to back up. On a 5 × 5 board from the corner it makes 24 moves and is done.</p>
+      <p>The brute-force search has no such sense. From the same corner, even with the 1981 bugs fixed, it takes 252 steps on 5 × 5, about 48,600 on 6 × 6, and about 29 million on 8 × 8. Arcturus ran it at roughly 86,000 steps a second on our 2026 test machine, so the 1981 version's hopeless 5 × 5 search from its fixed start on row 2, column 1 (32,049,396 steps) took six minutes there.</p>
+    </section>
+  </div>
+
+  <footer>
+    <p>Source, the 1984 files and the C and Pascal versions: <a href="https://github.com/DrStephenCW/knights-tour-1984" target="_blank" rel="noopener">github.com/DrStephenCW/knights-tour-1984</a>. Arcturus itself: <a href="https://github.com/DrStephenCW/ada-interpreter-1984" target="_blank" rel="noopener">ada-interpreter-1984</a>.</p>
+    <p>Brute-force search: Stephen Willson. Warnsdorff version: Frank Tadman. Part of the Arcturus project, UC Irvine Programming Environment Project, 1982–84. This recovery project was done with Claude Opus 5.5 Medium Effort guided by Stephen Clarke-Willson.</p>
+  </footer>
+</div>
+
+<script>@@KNIGHTS@@</script>
+<script>
+(function () {
+  "use strict";
+  var K = window.Knights;
+  var $ = function (id) { return document.getElementById(id); };
+  var SPEEDS = [1, 2, 4, 10, 30, 120, Infinity];
+  var size = 5, startRow = 1, startCol = 1;
+  var bf, ws, timer = null, running = false, lastTick = 0, carry = 0;
+
+  function fmt(n) { return n.toLocaleString("en-US"); }
+
+  function buildBoard(el, kind) {
+    el.innerHTML = "";
+    el.style.gridTemplateColumns = "repeat(" + size + ", 1fr)";
+    el.style.setProperty("--cellfont", Math.round(150 / size) + "px");
+    for (var r = 1; r <= size; r++)
+      for (var c = 1; c <= size; c++) {
+        var d = document.createElement("div");
+        d.className = "cell" + (kind === "ws" ? ((r + c) % 2 === 0 ? " light" : " dark") : "");
+        d.dataset.r = r; d.dataset.c = c;
+        d.setAttribute("role", "button");
+        d.setAttribute("aria-label", "Start at row " + r + ", column " + c);
+        if (kind === "bf") {
+          var num = document.createElement("span"); num.className = "num"; d.appendChild(num);
+          var pie = document.createElement("span"); pie.className = "pie"; pie.hidden = true; d.appendChild(pie);
+        }
+        el.appendChild(d);
+      }
+  }
+
+  function cellAt(el, r, c) { return el.children[(r - 1) * size + (c - 1)]; }
+
+  function drawBF() {
+    var el = $("bf-board"), b = bf.board(), ages = bf.ages(), cur = bf.current();
+    // Colour each square by how long ago it got its move: red is newest,
+    // green oldest.  A log scale, because the oldest squares can be
+    // millions of steps old while the newest are a few steps old.
+    var oldest = 0;
+    ages.forEach(function (row) { row.forEach(function (a) { if (a > oldest) oldest = a; }); });
+    var scale = Math.log(1 + oldest) || 1;
+    for (var r = 1; r <= size; r++)
+      for (var c = 1; c <= size; c++) {
+        var d = cellAt(el, r, c), v = b[r - 1][c - 1], age = ages[r - 1][c - 1];
+        d.firstChild.textContent = v ? String(v) : "";
+        d.children[1].hidden = true;
+        d.className = "cell" + (v ? " aged" : " dot");
+        if (v) {
+          var t = Math.log(1 + age) / scale;
+          d.style.background = "hsl(" + Math.round(120 * t) + " " + Math.round(72 - 12 * t) + "% " + Math.round(42 - 10 * t) + "%)";
+        } else d.style.background = "";
+        if (!bf.fix && r === startRow && c === startCol) d.classList.add("start0");
+      }
+    bf.progress().forEach(function (s) {
+      if (!s.tried || s.row < 1 || s.col < 1 || s.row > size || s.col > size) return;
+      var pie = cellAt(el, s.row, s.col).children[1];
+      pie.hidden = false;
+      pie.style.setProperty("--done", (s.tried / 8 * 100) + "%");
+      pie.title = s.tried + " of 8 jumps tried from here";
+    });
+    if (cur && cur.row >= 1 && cur.col >= 1 && cur.row <= size && cur.col <= size) {
+      var h = cellAt(el, cur.row, cur.col);
+      h.classList.add(bf.last && bf.last.kind === "back" ? "back" : "head");
+    }
+    $("bf-tries").textContent = fmt(bf.iterations);
+    $("bf-back").textContent = fmt(bf.backtracks);
+    $("bf-deep").textContent = fmt(bf.fix ? bf.deepest + 1 : bf.deepest);
+    var pill = $("bf-pill"), msg = $("bf-msg");
+    if (bf.result === "found") { pill.className = "pill found"; pill.textContent = "path found"; msg.textContent = "after " + fmt(bf.iterations) + " steps"; }
+    else if (bf.result === "failed") { pill.className = "pill failed"; pill.textContent = "no path found"; msg.textContent = bf.fix ? "it tried every path" : "it tried every path; move 64 never came"; }
+    else if (running) { pill.className = "pill running"; pill.textContent = "searching"; msg.textContent = bf.fix ? "" : "the outlined square is the start, never marked"; }
+    else { pill.className = "pill"; pill.textContent = bf.iterations ? "paused" : "ready"; msg.textContent = bf.fix ? "" : "the outlined square is the start, never marked"; }
+  }
+
+  function drawWS() {
+    var el = $("ws-board"), b = ws.board(), cur = ws.current();
+    for (var r = 1; r <= size; r++)
+      for (var c = 1; c <= size; c++) {
+        var d = cellAt(el, r, c), v = b[r - 1][c - 1];
+        d.className = "cell " + ((r + c) % 2 === 0 ? "light" : "dark");
+        d.textContent = v ? String(v) : "";
+      }
+    cellAt(el, cur.row, cur.col).classList.add("head");
+    ws.candidates.forEach(function (s) {
+      var t = document.createElement("span");
+      t.className = "exits" + (s.chosen ? " chosen" : "");
+      t.textContent = s.exits;
+      t.title = s.exits + " ways out from here";
+      cellAt(el, s.row, s.col).appendChild(t);
+    });
+    var placed = ws.done && ws.result === "found" ? size * size : ws.M - 1;
+    $("ws-moves").textContent = placed;
+    $("ws-left").textContent = size * size - placed;
+    $("ws-cands").textContent = ws.candidates.length;
+    var pill = $("ws-pill"), msg = $("ws-msg");
+    if (ws.result === "found") { pill.className = "pill found"; pill.textContent = "path found"; msg.textContent = "after " + (size * size - 1) + " moves, no backing up"; }
+    else if (ws.result === "failed") { pill.className = "pill failed"; pill.textContent = "no path found"; msg.textContent = "stuck after move " + (ws.M - 1); }
+    else if (running) { pill.className = "pill running"; pill.textContent = "moving"; msg.textContent = ""; }
+    else { pill.className = "pill"; pill.textContent = ws.M > 2 ? "paused" : "ready"; msg.textContent = ""; }
+  }
+
+  function reset() {
+    stop();
+    size = +$("size").value;
+    if (startRow > size) startRow = 1;
+    if (startCol > size) startCol = 1;
+    bf = new K.BruteForce(size, { fix: !$("quirks").checked, row: startRow, col: startCol });
+    ws = new K.Warnsdorff(size, startRow, startCol);
+    buildBoard($("bf-board"), "bf");
+    buildBoard($("ws-board"), "ws");
+    drawBF(); drawWS();
+  }
+
+  // A short-lived dot on each square the brute force probes: white when it
+  // moves there, red when the square is already taken.  Probes off the
+  // board have no square to show.  At full speed there are too many to show.
+  function blip(last) {
+    if (!last || last.kind === "back") return;
+    if (last.row < 1 || last.col < 1 || last.row > size || last.col > size) return;
+    var d = document.createElement("span");
+    d.className = "blip" + (last.kind === "blocked" ? " hit" : "");
+    d.addEventListener("animationend", function () { d.remove(); });
+    cellAt($("bf-board"), last.row, last.col).appendChild(d);
+  }
+
+  function stepBoth(n) {
+    var shown = 0;
+    for (var i = 0; i < n; i++) {
+      bf.step(); ws.step();
+      if (n - i <= 12 && !bf.done) { blip(bf.last); shown++; }
+    }
+  }
+
+  function tick(now) {
+    if (!running) return;
+    var sps = SPEEDS[+$("speed").value];
+    if (sps === Infinity) {
+      while (ws.step()) {}
+      var t0 = performance.now();
+      while (!bf.done && performance.now() - t0 < 14) for (var i = 0; i < 2000 && bf.step(); i++) {}
+    } else {
+      carry += (now - lastTick) / 1000 * sps;
+      var n = Math.floor(carry);
+      carry -= n;
+      if (n > 0) stepBoth(Math.min(n, 200));
+    }
+    lastTick = now;
+    if (bf.done && ws.done) running = false;
+    drawBF(); drawWS();
+    $("run").textContent = running ? "Pause" : "Run";
+    if (running) timer = requestAnimationFrame(tick);
+  }
+
+  function start() {
+    if (bf.done && ws.done) reset();
+    running = true; carry = 1; lastTick = performance.now();
+    $("run").textContent = "Pause";
+    timer = requestAnimationFrame(tick);
+  }
+  function stop() {
+    running = false;
+    if (timer) cancelAnimationFrame(timer);
+    timer = null;
+    $("run").textContent = "Run";
+  }
+
+  $("run").addEventListener("click", function () { if (running) { stop(); drawBF(); drawWS(); } else start(); });
+  $("step").addEventListener("click", function () { stop(); stepBoth(1); drawBF(); drawWS(); });
+  $("reset").addEventListener("click", reset);
+  $("size").addEventListener("change", reset);
+  $("quirks").addEventListener("change", reset);
+  $("speed").addEventListener("input", function () {
+    var s = SPEEDS[+this.value];
+    $("speedval").textContent = s === Infinity ? "full" : s + "/s";
+  });
+  function pick(e) {
+    var d = e.target.closest(".cell");
+    if (!d) return;
+    startRow = +d.dataset.r; startCol = +d.dataset.c;
+    reset();
+  }
+  $("bf-board").addEventListener("click", pick);
+  $("ws-board").addEventListener("click", pick);
+  reset();
+})();
+</script>
