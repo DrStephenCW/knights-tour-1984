@@ -83,10 +83,13 @@ button.primary { background: var(--accent); color: var(--scan-black); border-col
 /* green phosphor screen */
 .bf { background: #050806; border: 1px solid var(--phosphor-dim); padding: 4px; gap: 2px; }
 .bf .cell { color: var(--phosphor); text-shadow: 0 0 6px rgba(92, 240, 138, 0.55); border: 1px dotted rgba(92, 240, 138, 0.13); }
+.bf .cell.aged { color: #f4f7f2; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); border-color: transparent; }
+.legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.legend .ramp { flex: 0 1 160px; height: 10px; border-radius: 2px; background: linear-gradient(90deg, hsl(0 72% 42%), hsl(60 72% 38%), hsl(120 60% 32%)); }
 .bf .cell.dot::after { content: "."; opacity: 0.6; }
-.bf .cell.head { background: rgba(92, 240, 138, 0.16); }
+.bf .cell.head { box-shadow: inset 0 0 0 3px var(--fg); }
 .bf .cell.start0 { box-shadow: inset 0 0 0 2px rgba(92, 240, 138, 0.45); }
-.bf .cell.back { background: rgba(255, 122, 107, 0.18); }
+.bf .cell.back { box-shadow: inset 0 0 0 3px var(--failed); }
 /* ColorScan 10 */
 .ws { border: 4px solid #2b2b2b; }
 .ws .cell.light { background: var(--scan-white); color: var(--scan-black); }
@@ -160,6 +163,7 @@ footer p { margin: 0 0 6px; }
         <span class="src">original/ada/t/orig_knights</span>
       </div>
       <div class="board bf" id="bf-board" aria-label="Brute-force board"></div>
+      <div class="legend"><span>newest</span><span class="ramp" aria-hidden="true"></span><span>oldest move, in search steps</span></div>
       <div class="status"><span class="pill" id="bf-pill">ready</span><span class="note" id="bf-msg"></span></div>
       <div class="stats">
         <div class="stat"><b id="bf-tries">0</b><span>steps</span></div>
@@ -236,12 +240,22 @@ footer p { margin: 0 0 6px; }
   function cellAt(el, r, c) { return el.children[(r - 1) * size + (c - 1)]; }
 
   function drawBF() {
-    var el = $("bf-board"), b = bf.board(), cur = bf.current();
+    var el = $("bf-board"), b = bf.board(), ages = bf.ages(), cur = bf.current();
+    // Colour each square by how long ago it got its move: red is newest,
+    // green oldest.  A log scale, because the oldest squares can be
+    // millions of steps old while the newest are a few steps old.
+    var oldest = 0;
+    ages.forEach(function (row) { row.forEach(function (a) { if (a > oldest) oldest = a; }); });
+    var scale = Math.log(1 + oldest) || 1;
     for (var r = 1; r <= size; r++)
       for (var c = 1; c <= size; c++) {
-        var d = cellAt(el, r, c), v = b[r - 1][c - 1];
+        var d = cellAt(el, r, c), v = b[r - 1][c - 1], age = ages[r - 1][c - 1];
         d.textContent = v ? String(v) : "";
-        d.className = "cell" + (v ? "" : " dot");
+        d.className = "cell" + (v ? " aged" : " dot");
+        if (v) {
+          var t = Math.log(1 + age) / scale;
+          d.style.background = "hsl(" + Math.round(120 * t) + " " + Math.round(72 - 12 * t) + "% " + Math.round(42 - 10 * t) + "%)";
+        } else d.style.background = "";
         if (!bf.fix && r === 2 && c === 1) d.classList.add("start0");
       }
     if (cur && cur.row >= 1 && cur.col >= 1 && cur.row <= size && cur.col <= size) {

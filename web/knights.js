@@ -38,6 +38,10 @@
     for (var i = 0; i <= 64; i++) this.a.push([0, 0, 0, 0]);
     this.c = [];
     for (var x = 0; x <= 8; x++) { this.c.push([0, 0, 0, 0, 0, 0, 0, 0, 0]); }
+    // placedAt(col,row): the step on which the square got its current move,
+    // for the page's age colouring.  Not part of the 1981 program.
+    this.placedAt = [];
+    for (var y = 0; y <= 8; y++) this.placedAt.push([0, 0, 0, 0, 0, 0, 0, 0, 0]);
     this.a[0][1] = startCol;
     this.a[0][2] = startRow;
     this.goal = this.fix ? size * size - 1 : 64;
@@ -65,6 +69,7 @@
         this.last = { kind: "blocked", col: col, row: row, p: p };
       } else {
         c[col][row] = p;
+        this.placedAt[col][row] = this.iterations;
         this.placed++;
         if (p > this.deepest) this.deepest = p;
         this.last = { kind: "move", col: col, row: row, p: p };
@@ -94,6 +99,19 @@
         var v = this.c[col][r];
         line.push(v === -1 ? 1 : (v && this.fix ? v + 1 : v));
       }
+      out.push(line);
+    }
+    return out;
+  };
+
+  // How many steps ago each occupied square got its move (row 1 first),
+  // or -1 for an empty square.  The start square in fix mode counts from 0.
+  BruteForce.prototype.ages = function () {
+    var out = [];
+    for (var r = 1; r <= this.size; r++) {
+      var line = [];
+      for (var col = 1; col <= this.size; col++)
+        line.push(this.c[col][r] ? this.iterations - this.placedAt[col][r] : -1);
       out.push(line);
     }
     return out;
