@@ -20,19 +20,19 @@
   // eight moves b(1..8) it is trying.  c(col,row) holds the move number on
   // each square, 0 if empty.  Two things in the 1981 program are worth
   // knowing, and fix: true changes them:
-  //   - The knight starts on a(0) = column 1, row 2, but that square is
-  //     never marked in c, so the tour may land on it again.
+  //   - The knight starts on a(0), always column 1, row 2 in 1981, but that
+  //     square is never marked in c, so the tour may land on it again.
+  //     (Here the start square can be chosen; it defaults to row 2, col 1.)
   //   - Success is "p = 64", the move count of an 8x8 board.  On a smaller
   //     board it can never succeed: it tries every path and then reports
   //     failure.
-  // With fix: true, the start square (any square) is marked as move 1 and
+  // With fix: true, the start square is marked as move 1 and
   // success comes when every square is covered.
   function BruteForce(size, opts) {
     opts = opts || {};
     this.size = size;
     this.fix = !!opts.fix;
     var startRow = opts.row || 2, startCol = opts.col || 1;
-    if (!this.fix) { startRow = 2; startCol = 1; }
     this.b = [null, [1, -2], [2, -1], [2, 1], [1, 2], [-1, 2], [-2, 1], [-2, -1], [-1, -2]];
     this.a = [];
     for (var i = 0; i <= 64; i++) this.a.push([0, 0, 0, 0]);

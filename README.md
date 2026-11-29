@@ -150,7 +150,7 @@ compiled C does the whole run, including starting the process, in about
 
 [web/index.html](web/index.html) is one standalone page that runs both
 algorithms side by side, one step at a time or flat out. On the left is
-the brute-force search from `orig_knights`, Stephen Willson's Ada
+the brute-force (recursive) search from `orig_knights`, Stephen Willson's Ada
 translation of the Basic program. On the right is Warnsdorff's rule from
 `knights`, Frank Tadman's version. The brute force can run as written in
 1981, or with its two bugs fixed. The Warnsdorff board shows each square

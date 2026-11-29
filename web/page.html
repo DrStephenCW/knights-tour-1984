@@ -171,7 +171,7 @@ footer p { margin: 0 0 6px; }
   <div class="boards">
     <div class="side" aria-labelledby="bf-title">
       <div>
-        <h2 id="bf-title">Brute-force search</h2>
+        <h2 id="bf-title">Brute-force (recursive) search</h2>
         <p class="who">Stephen Willson's Ada translation of an Applesoft Basic program, 1981–82</p>
         <span class="src">original/ada/t/orig_knights</span>
       </div>
@@ -184,7 +184,7 @@ footer p { margin: 0 0 6px; }
         <div class="stat"><b id="bf-deep">0</b><span>deepest</span></div>
       </div>
       <label class="quirk" for="quirks"><input type="checkbox" id="quirks" checked>
-        <span>Run it as written in 1981: start on row 2, column 1 without marking that square, and stop only at move 64. On boards smaller than 8 × 8 it can never succeed.</span></label>
+        <span>Run it as written in 1981: the start square is never marked, and it stops only at move 64, so on boards smaller than 8 × 8 it can never succeed. (The 1981 program always started on row 2, column 1.)</span></label>
     </div>
 
     <div class="side" aria-labelledby="ws-title">
@@ -208,12 +208,12 @@ footer p { margin: 0 0 6px; }
     <section>
       <h3>Why the strange rule wins</h3>
       <p>Going to the most cramped square first sounds backwards. But a square with one way out is a dead end waiting to happen. Visit it now, while you still can, and leave the open squares for later. The search never has to back up. On a 5 × 5 board from the corner it makes 24 moves and is done.</p>
-      <p>The brute-force search has no such sense. From the same corner, even with the 1981 bugs fixed, it takes 252 steps on 5 × 5, about 48,600 on 6 × 6, and about 29 million on 8 × 8. Arcturus ran it at roughly 86,000 steps a second on our 2026 test machine, so the 1981 version's hopeless 5 × 5 search (32,049,396 steps) took six minutes there.</p>
+      <p>The brute-force search has no such sense. From the same corner, even with the 1981 bugs fixed, it takes 252 steps on 5 × 5, about 48,600 on 6 × 6, and about 29 million on 8 × 8. Arcturus ran it at roughly 86,000 steps a second on our 2026 test machine, so the 1981 version's hopeless 5 × 5 search from its fixed start on row 2, column 1 (32,049,396 steps) took six minutes there.</p>
     </section>
     <section>
       <h3>Where these came from</h3>
       <p>The program began as Applesoft Basic in a trade journal. Stephen Willson translated it to Ada (the left board). Frank Tadman changed it to use Warnsdorff's rule (the right board). That version became the benchmark in Stephen's 1983–84 thesis draft on the Arcturus interactive Ada environment. It was also translated to C and Pascal, and all four versions agree tour for tour.</p>
-      <p class="muted">These are JavaScript ports, step for step. They were checked against the originals: the 1981 search makes exactly 47,448 steps on 4 × 4 and 32,049,396 on 5 × 5, as the original did under Arcturus 1.6-A. The Warnsdorff tours match the 1984 program on every start square from 4 × 4 to 8 × 8.</p>
+      <p class="muted">These are JavaScript ports, step for step. They were checked against the originals: from row 2, column 1 the 1981 search makes exactly 47,448 steps on 4 × 4 and 32,049,396 on 5 × 5, as the original did under Arcturus 1.6-A. The Warnsdorff tours match the 1984 program on every start square from 4 × 4 to 8 × 8.</p>
     </section>
   </div>
 
@@ -274,7 +274,7 @@ footer p { margin: 0 0 6px; }
           var t = Math.log(1 + age) / scale;
           d.style.background = "hsl(" + Math.round(120 * t) + " " + Math.round(72 - 12 * t) + "% " + Math.round(42 - 10 * t) + "%)";
         } else d.style.background = "";
-        if (!bf.fix && r === 2 && c === 1) d.classList.add("start0");
+        if (!bf.fix && r === startRow && c === startCol) d.classList.add("start0");
       }
     bf.progress().forEach(function (s) {
       if (!s.tried || s.row < 1 || s.col < 1 || s.row > size || s.col > size) return;
@@ -293,8 +293,8 @@ footer p { margin: 0 0 6px; }
     var pill = $("bf-pill"), msg = $("bf-msg");
     if (bf.result === "found") { pill.className = "pill found"; pill.textContent = "path found"; msg.textContent = "after " + fmt(bf.iterations) + " steps"; }
     else if (bf.result === "failed") { pill.className = "pill failed"; pill.textContent = "no path found"; msg.textContent = bf.fix ? "it tried every path" : "it tried every path; move 64 never came"; }
-    else if (running) { pill.className = "pill running"; pill.textContent = "searching"; msg.textContent = bf.fix ? "" : "the hollow square is where it starts"; }
-    else { pill.className = "pill"; pill.textContent = bf.iterations ? "paused" : "ready"; msg.textContent = bf.fix ? "" : "the hollow square is where it starts"; }
+    else if (running) { pill.className = "pill running"; pill.textContent = "searching"; msg.textContent = bf.fix ? "" : "the outlined square is the start, never marked"; }
+    else { pill.className = "pill"; pill.textContent = bf.iterations ? "paused" : "ready"; msg.textContent = bf.fix ? "" : "the outlined square is the start, never marked"; }
   }
 
   function drawWS() {
