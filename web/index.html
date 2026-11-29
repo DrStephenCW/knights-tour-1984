@@ -214,14 +214,14 @@ footer p { margin: 0 0 6px; }
 
   <div class="about">
     <section>
-      <h3>Why the strange rule wins</h3>
-      <p>Going to the most cramped square first sounds backwards. But a square with one way out is a dead end waiting to happen. Visit it now, while you still can, and leave the open squares for later. The search never has to back up. On a 5 × 5 board from the corner it makes 24 moves and is done.</p>
-      <p>The brute-force search has no such sense. From the same corner, even with the 1981 bugs fixed, it takes 252 steps on 5 × 5, about 48,600 on 6 × 6, and about 29 million on 8 × 8. Arcturus ran it at roughly 86,000 steps a second on our 2026 test machine, so the 1981 version's hopeless 5 × 5 search from its fixed start on row 2, column 1 (32,049,396 steps) took six minutes there.</p>
-    </section>
-    <section>
       <h3>Where these came from</h3>
       <p>The program began as Applesoft Basic in a trade journal. Stephen Willson translated it to Ada (the left board). Frank Tadman changed it to use Warnsdorff's rule (the right board). That version became the benchmark in Stephen's 1983–84 thesis draft on the Arcturus interactive Ada environment. It was also translated to C and Pascal, and all four versions agree tour for tour.</p>
       <p class="muted">These are JavaScript ports, step for step. They were checked against the originals: from row 2, column 1 the 1981 search makes exactly 47,448 steps on 4 × 4 and 32,049,396 on 5 × 5, as the original did under Arcturus 1.6-A. The Warnsdorff tours match the 1984 program on every start square from 4 × 4 to 8 × 8.</p>
+    </section>
+    <section>
+      <h3>Why the strange rule wins</h3>
+      <p>Going to the most cramped square first sounds backwards. But a square with one way out is a dead end waiting to happen. Visit it now, while you still can, and leave the open squares for later. The search never has to back up. On a 5 × 5 board from the corner it makes 24 moves and is done.</p>
+      <p>The brute-force search has no such sense. From the same corner, even with the 1981 bugs fixed, it takes 252 steps on 5 × 5, about 48,600 on 6 × 6, and about 29 million on 8 × 8. Arcturus ran it at roughly 86,000 steps a second on our 2026 test machine, so the 1981 version's hopeless 5 × 5 search from its fixed start on row 2, column 1 (32,049,396 steps) took six minutes there.</p>
     </section>
   </div>
 
