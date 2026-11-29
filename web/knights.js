@@ -117,6 +117,20 @@
     return out;
   };
 
+  // The search's odometer: for every square on the current path (the start
+  // square too), how many of its eight jumps have been tried, counting the
+  // one being tried now.  The jumps before that one are used up: every path
+  // through them has failed.
+  BruteForce.prototype.progress = function () {
+    var out = [], top = this.done && this.result === "found" ? this.p : this.p - 1;
+    for (var q = 0; q <= top && q < 64; q++) {
+      var tried = q + 1 <= this.p ? this.a[q + 1][3] : 0;
+      if (this.done && this.result === "found" && q === this.p) tried = 0;
+      out.push({ col: this.a[q][1], row: this.a[q][2], tried: tried });
+    }
+    return out;
+  };
+
   BruteForce.prototype.current = function () {
     var q = this.done && this.result === "found" ? this.p : this.p - 1;
     if (q < 0) return null;

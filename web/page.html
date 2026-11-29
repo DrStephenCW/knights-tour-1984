@@ -84,6 +84,19 @@ button.primary { background: var(--accent); color: var(--scan-black); border-col
 .bf { background: #050806; border: 1px solid var(--phosphor-dim); padding: 4px; gap: 2px; }
 .bf .cell { color: var(--phosphor); text-shadow: 0 0 6px rgba(92, 240, 138, 0.55); border: 1px dotted rgba(92, 240, 138, 0.13); }
 .bf .cell.aged { color: #f4f7f2; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); border-color: transparent; }
+.bf .pie {
+  position: absolute; top: 5%; left: 5%; width: 22%; max-width: 16px; aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid rgba(244, 247, 242, 0.75); background: conic-gradient(rgba(244, 247, 242, 0.9) 0 var(--done, 0%), transparent var(--done, 0%) 100%);
+}
+.bf .pie[hidden] { display: none; }
+.bf .blip {
+  position: absolute; right: 9%; bottom: 9%; width: 8px; height: 8px; border-radius: 50%;
+  background: #ffffff; box-shadow: 0 0 6px 2px rgba(255, 255, 255, 0.8); pointer-events: none;
+  animation: blip 320ms ease-out forwards;
+}
+.bf .blip.hit { background: var(--failed); box-shadow: 0 0 6px 2px rgba(255, 122, 107, 0.8); }
+@keyframes blip { from { transform: scale(1.4); opacity: 1; } to { transform: scale(0.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bf .blip { animation-duration: 120ms; } }
 .legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .legend .ramp { flex: 0 1 160px; height: 10px; border-radius: 2px; background: linear-gradient(90deg, hsl(0 72% 42%), hsl(60 72% 38%), hsl(120 60% 32%)); }
 .bf .cell.dot::after { content: "."; opacity: 0.6; }
@@ -144,8 +157,8 @@ footer p { margin: 0 0 6px; }
       </select>
     </label>
     <label for="speed">Speed
-      <input id="speed" type="range" min="0" max="6" step="1" value="2">
-      <span class="speedval" id="speedval">4/s</span>
+      <input id="speed" type="range" min="0" max="6" step="1" value="5">
+      <span class="speedval" id="speedval">120/s</span>
     </label>
     <div class="buttons">
       <button class="primary" id="run">Run</button>
@@ -233,6 +246,10 @@ footer p { margin: 0 0 6px; }
         d.dataset.r = r; d.dataset.c = c;
         d.setAttribute("role", "button");
         d.setAttribute("aria-label", "Start at row " + r + ", column " + c);
+        if (kind === "bf") {
+          var num = document.createElement("span"); num.className = "num"; d.appendChild(num);
+          var pie = document.createElement("span"); pie.className = "pie"; pie.hidden = true; d.appendChild(pie);
+        }
         el.appendChild(d);
       }
   }
@@ -250,7 +267,8 @@ footer p { margin: 0 0 6px; }
     for (var r = 1; r <= size; r++)
       for (var c = 1; c <= size; c++) {
         var d = cellAt(el, r, c), v = b[r - 1][c - 1], age = ages[r - 1][c - 1];
-        d.textContent = v ? String(v) : "";
+        d.firstChild.textContent = v ? String(v) : "";
+        d.children[1].hidden = true;
         d.className = "cell" + (v ? " aged" : " dot");
         if (v) {
           var t = Math.log(1 + age) / scale;
@@ -258,6 +276,13 @@ footer p { margin: 0 0 6px; }
         } else d.style.background = "";
         if (!bf.fix && r === 2 && c === 1) d.classList.add("start0");
       }
+    bf.progress().forEach(function (s) {
+      if (!s.tried || s.row < 1 || s.col < 1 || s.row > size || s.col > size) return;
+      var pie = cellAt(el, s.row, s.col).children[1];
+      pie.hidden = false;
+      pie.style.setProperty("--done", (s.tried / 8 * 100) + "%");
+      pie.title = s.tried + " of 8 jumps tried from here";
+    });
     if (cur && cur.row >= 1 && cur.col >= 1 && cur.row <= size && cur.col <= size) {
       var h = cellAt(el, cur.row, cur.col);
       h.classList.add(bf.last && bf.last.kind === "back" ? "back" : "head");
@@ -311,8 +336,24 @@ footer p { margin: 0 0 6px; }
     drawBF(); drawWS();
   }
 
+  // A short-lived dot on each square the brute force probes: white when it
+  // moves there, red when the square is already taken.  Probes off the
+  // board have no square to show.  At full speed there are too many to show.
+  function blip(last) {
+    if (!last || last.kind === "back") return;
+    if (last.row < 1 || last.col < 1 || last.row > size || last.col > size) return;
+    var d = document.createElement("span");
+    d.className = "blip" + (last.kind === "blocked" ? " hit" : "");
+    d.addEventListener("animationend", function () { d.remove(); });
+    cellAt($("bf-board"), last.row, last.col).appendChild(d);
+  }
+
   function stepBoth(n) {
-    for (var i = 0; i < n; i++) { bf.step(); ws.step(); }
+    var shown = 0;
+    for (var i = 0; i < n; i++) {
+      bf.step(); ws.step();
+      if (n - i <= 12 && !bf.done) { blip(bf.last); shown++; }
+    }
   }
 
   function tick(now) {
